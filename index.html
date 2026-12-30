@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#182331">
+<title>Model Keeper｜模型收藏管理</title>
+<style>
+:root{--navy:#182331;--navy2:#243447;--cream:#f4f0e8;--paper:#fffdf8;--ink:#263342;--muted:#7d8792;--line:#e3dfd6;--accent:#c69a70;--green:#477b66;--red:#a84f4f}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:86px}
+header{background:var(--navy);color:white;padding:24px 18px 20px;border-radius:0 0 22px 22px}
+.brand{font-size:12px;letter-spacing:2px;color:#c6d0da}.headrow{display:flex;justify-content:space-between;align-items:center;margin-top:8px}h1{font-size:26px;margin:0;font-weight:700}.sub{color:#c0c9d1;font-size:12px;margin-top:5px}
+main{max-width:760px;margin:auto;padding:16px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:-2px}.stat,.panel,.item{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:14px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:23px;margin-top:5px}.section{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 10px}.section h2{font-size:17px;margin:0}.btn{border:0;border-radius:10px;padding:11px 14px;background:var(--navy2);color:white;font-weight:600;font-size:14px}.btn.primary{background:var(--accent);color:#1f2933}.btn.light{background:#ece8df;color:var(--ink)}.toolbar{display:flex;gap:8px;margin-bottom:10px}.toolbar input{flex:1;min-width:0}.field,input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:9px;padding:11px;background:white;color:var(--ink);width:100%}label{font-size:12px;color:var(--muted);display:block;margin:10px 0 5px}.items{display:grid;gap:9px}.itemtop{display:flex;justify-content:space-between;gap:10px}.item h3{font-size:15px;margin:0 0 5px}.meta{font-size:12px;color:var(--muted);line-height:1.6}.price{font-weight:700;white-space:nowrap}.tag{display:inline-block;background:#eee9df;color:#59616b;border-radius:20px;padding:3px 8px;font-size:11px;margin:5px 4px 0 0}.empty{text-align:center;color:var(--muted);padding:28px 10px}.tabs{position:fixed;bottom:0;left:0;right:0;background:#fffdf8;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:5}.tabs button{background:none;border:0;color:var(--muted);font-size:11px;padding:5px}.tabs button.active{color:var(--navy);font-weight:700}.tabs span{display:block;font-size:19px;margin-bottom:2px}.modal{position:fixed;inset:0;background:#10182099;display:none;align-items:flex-end;z-index:10}.modal.show{display:flex}.sheet{background:var(--paper);width:100%;max-width:760px;margin:auto;border-radius:20px 20px 0 0;padding:18px;max-height:90vh;overflow:auto}.sheet h2{margin:0 0 8px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.full{grid-column:1/-1}.actions{display:flex;gap:8px;margin-top:16px}.actions>*{flex:1}.muted{color:var(--muted);font-size:12px}.hidden{display:none!important}.photo{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#eee;float:right}
+</style>
+</head>
+<body>
+<header><div class="brand">COLLECTION DATABASE</div><div class="headrow"><div><h1>Model Keeper</h1><div class="sub">收藏管理・預購追蹤・付款紀錄</div></div><button class="btn primary" onclick="openForm()">＋ 新增</button></div></header>
+<main>
+<section id="view-home">
+<div class="stats">
+<div class="stat"><small>收藏總數</small><strong id="total">0</strong></div>
+<div class="stat"><small>預購中</small><strong id="preorders">0</strong></div>
+<div class="stat"><small>已到貨</small><strong id="arrived">0</strong></div>
+<div class="stat"><small>實際已付支出</small><strong id="spent">$0</strong></div>
+</div>
+<div class="section"><h2>最近收藏</h2><button class="btn light" onclick="show('collection')">查看全部</button></div>
+<div id="recent" class="items"></div>
+<div class="section"><h2>備份與還原</h2></div>
+<div class="panel"><p class="muted">資料目前儲存在這台裝置的瀏覽器。請定期匯出備份，避免清除 Safari 網站資料時遺失。</p><div class="actions"><button class="btn light" onclick="backup()">匯出備份</button><button class="btn light" onclick="document.getElementById('restoreFile').click()">匯入備份</button><input id="restoreFile" class="hidden" type="file" accept="application/json" onchange="restore(event)"></div></div>
+</section>
+<section id="view-collection" class="hidden">
+<div class="section"><h2>收藏清單</h2><button class="btn primary" onclick="openForm()">＋ 新增</button></div>
+<div class="toolbar"><input id="search" placeholder="搜尋名稱、品牌、編號…" oninput="render()"><select id="filter" onchange="render()" style="max-width:125px"><option value="">全部狀態</option><option>預購中</option><option>已到貨</option><option>已取消</option></select></div><div id="allItems" class="items"></div>
+</section>
+<section id="view-payments" class="hidden">
+<div class="section"><h2>付款與支出</h2></div><div class="panel"><div class="muted">所有實際付款依付款日期計入支出；未付款金額不列入。</div><h2 id="paymentTotal">$0</h2><div id="paymentList" class="items"></div></div>
+</section>
+<section id="view-settings" class="hidden">
+<div class="section"><h2>資料管理</h2></div><div class="panel"><p>目前版本使用此瀏覽器的本機資料庫，不會自動同步到其他裝置。</p><button class="btn light" onclick="backup()">匯出 JSON 備份</button></div>
+</section>
+</main>
+<nav class="tabs"><button class="active" data-tab="home" onclick="show('home',this)"><span>⌂</span>總覽</button><button data-tab="collection" onclick="show('collection',this)"><span>▤</span>收藏</button><button data-tab="payments" onclick="show('payments',this)"><span>＄</span>支出</button><button data-tab="settings" onclick="show('settings',this)"><span>⚙</span>設定</button></nav>
+<div class="modal" id="modal"><div class="sheet"><h2 id="formTitle">新增收藏</h2><form id="modelForm"><input type="hidden" id="editId"><div class="formgrid">
+<div class="full"><label>模型名稱 *</label><input id="name" required placeholder="例如：Mercedes-Benz CLA 45 S"></div>
+<div><label>分類</label><select id="category"><option>汽車模型</option><option>機車模型</option><option>軍事模型</option><option>動漫公仔</option><option>其他收藏</option></select></div>
+<div><label>狀態</label><select id="status"><option>預購中</option><option>已到貨</option><option>已取消</option></select></div>
+<div><label>品牌</label><input id="brand" placeholder="品牌／製造商"></div><div><label>比例</label><input id="scale" placeholder="例如 1:18"></div>
+<div><label>版本</label><input id="version" placeholder="版本／顏色"></div><div><label>商品編號</label><input id="sku" placeholder="選填"></div>
+<div><label>店家</label><input id="shop" placeholder="店家名稱"></div><div><label>預計到貨</label><input id="eta" type="date"></div>
+<div><label>商品總價（TWD）</label><input id="totalPrice" type="number" min="0" step="1"></div><div><label>購買／預購日期</label><input id="orderDate" type="date"></div>
+<div class="full"><label>備註</label><textarea id="notes" rows="2"></textarea></div>
+</div><div class="actions"><button type="button" class="btn light" onclick="closeForm()">取消</button><button class="btn primary" type="submit">儲存收藏</button></div></form></div></div>
+<div class="modal" id="payModal"><div class="sheet"><h2>新增付款紀錄</h2><form id="payForm"><input type="hidden" id="payId"><label>付款類型</label><select id="payType"><option>訂金</option><option>尾款</option><option>全額</option><option>其他</option></select><label>付款金額（TWD）</label><input id="payAmount" type="number" min="1" required><label>付款日期</label><input id="payDate" type="date" required><div class="actions"><button type="button" class="btn light" onclick="document.getElementById('payModal').classList.remove('show')">取消</button><button class="btn primary">儲存付款</button></div></form></div></div>
+<script>
+const KEY='modelkeeper_v1_data';let data=JSON.parse(localStorage.getItem(KEY)||'[]');const money=n=>new Intl.NumberFormat('zh-TW',{style:'currency',currency:'TWD',maximumFractionDigits:0}).format(n||0);const save=()=>{localStorage.setItem(KEY,JSON.stringify(data));render()};const el=id=>document.getElementById(id);
+function show(v,b){['home','collection','payments','settings'].forEach(x=>el('view-'+x).classList.toggle('hidden',x!==v));document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===v));render()}
+function openForm(id){el('modelForm').reset();el('editId').value='';el('formTitle').textContent='新增收藏';if(id){let m=data.find(x=>x.id===id);if(!m)return;el('formTitle').textContent='編輯收藏';el('editId').value=m.id;['name','category','status','brand','scale','version','sku','shop','eta','totalPrice','orderDate','notes'].forEach(k=>el(k).value=m[k]??'')}el('modal').classList.add('show')}
+function closeForm(){el('modal').classList.remove('show')}
+el('modelForm').onsubmit=e=>{e.preventDefault();let id=el('editId').value;let m={id:id||crypto.randomUUID(),payments:[],...Object.fromEntries(['name','category','status','brand','scale','version','sku','shop','eta','totalPrice','orderDate','notes'].map(k=>[k,el(k).value]))};if(id){let old=data.find(x=>x.id===id);m.payments=old.payments||[]}data=id?data.map(x=>x.id===id?m:x):[m,...data];save();closeForm()};
+function pay(id){el('payForm').reset();el('payId').value=id;el('payDate').value=new Date().toISOString().slice(0,10);el('payModal').classList.add('show')}
+el('payForm').onsubmit=e=>{e.preventDefault();let m=data.find(x=>x.id===el('payId').value);m.payments=m.payments||[];m.payments.push({type:el('payType').value,amount:Number(el('payAmount').value),date:el('payDate').value});save();el('payModal').classList.remove('show')};
+function card(m){let paid=(m.payments||[]).reduce((s,p)=>s+p.amount,0);return `<article class="item"><div class="itemtop"><div><h3>${esc(m.name)}</h3><div class="meta">${esc(m.brand||'未填品牌')}・${esc(m.scale||'未填比例')}<br>${esc(m.shop||'未填店家')}</div><span class="tag">${esc(m.category)}</span><span class="tag">${esc(m.status)}</span></div><div class="price">${money(m.totalPrice)}</div></div><div class="meta">已付款 ${money(paid)}／待付 ${money(Math.max(0,(+m.totalPrice||0)-paid))}</div><div class="actions"><button class="btn light" onclick="openForm('${m.id}')">編輯</button><button class="btn light" onclick="pay('${m.id}')">＋ 付款</button><button class="btn light" onclick="removeItem('${m.id}')">刪除</button></div></article>`}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function removeItem(id){if(confirm('確定刪除此收藏及其付款紀錄？')){data=data.filter(x=>x.id!==id);save()}}
+function render(){let payments=data.flatMap(m=>(m.payments||[]).map(p=>({...p,name:m.name})));let spent=payments.reduce((s,p)=>s+p.amount,0);el('total').textContent=data.length;el('preorders').textContent=data.filter(x=>x.status==='預購中').length;el('arrived').textContent=data.filter(x=>x.status==='已到貨').length;el('spent').textContent=money(spent);el('recent').innerHTML=data.slice(0,3).map(card).join('')||'<div class="empty">還沒有收藏，點擊右上角「新增」開始建立資料。</div>';let q=(el('search')?.value||'').toLowerCase(),f=el('filter')?.value||'';let list=data.filter(m=>(!f||m.status===f)&&[m.name,m.brand,m.sku,m.shop].join(' ').toLowerCase().includes(q));if(el('allItems'))el('allItems').innerHTML=list.map(card).join('')||'<div class="empty">找不到符合的收藏資料。</div>';el('paymentTotal').textContent=money(spent);el('paymentList').innerHTML=payments.sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="item"><b>${esc(p.name)}</b><div class="meta">${esc(p.type)}・${esc(p.date)}</div><strong>${money(p.amount)}</strong></div>`).join('')||'<div class="empty">尚無付款紀錄。</div>'}
+function backup(){let blob=new Blob([JSON.stringify({app:'Model Keeper',version:1,exportedAt:new Date().toISOString(),items:data},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='model-keeper-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)}
+function restore(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let obj=JSON.parse(r.result);let items=Array.isArray(obj)?obj:obj.items;if(!Array.isArray(items))throw Error();if(confirm('匯入會取代目前這台裝置的資料，確定繼續？')){data=items;save();alert('還原完成')}}catch(_){alert('檔案格式不正確，無法匯入')}};r.readAsText(file);e.target.value=''}
+render();
+</script>
+</body></html>
